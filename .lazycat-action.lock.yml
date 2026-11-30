@@ -6,7 +6,7 @@ source:
     revision: b4c8548c09da21b2898443559a5b846f0ccf5dd8
     tag: v0.27.4
 fingerprint: sha256:4b762f068f21b57c759186918c1b7d468aac86b267349d1235db59d69bc91ed7
-status: submitted
+status: packaged
 images:
     - id: affine
       source_ref: ghcr.io/toeverything/affine:0.27.4@sha256:c312116a134184947d98749c8a8e29f4e3bc97f4f2a51c9a3497f9baea2eec2b
@@ -22,8 +22,8 @@ images:
       runtime_ref: registry.lazycat.cloud/peter/pgvector/pgvector:feca493028d1cb5c
 application:
     package: cloud.lazycat.app.affine2
-    version: 0.27.6
-    lpk_sha256: d58d1c35fbf156946d7663ab8765e48e3ef65889390793d205b2ca9c91915590
+    version: 0.27.7
+    lpk_sha256: 7ae3085bbe34dc0d0bcf57d9ec68f789e2557b51f6478b9edf41246c45ba213a
     changelog: |-
         AFFiNE 0.27.4
 
@@ -90,7 +90,7 @@ application:
         - chore: bump up dompurify version to v3.4.12 [SECURITY] (#15326) (7c6a36728)
 
         https://github.com/toeverything/AFFiNE/compare/776ca2c702af54a9c23d60cf0f426a76ea9c38e8...b4c8548c09da21b2898443559a5b846f0ccf5dd8
-packaged_at: 2026-11-21T07:26:03.771144106Z
+packaged_at: 2026-11-30T02:23:18.031665932Z
 reviews:
     - id: 23606
       source:
