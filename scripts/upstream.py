@@ -36,13 +36,24 @@ def git_changes(directory,previous,current):
     git('merge-base','--is-ancestor',previous,current)
     return git('log','--no-merges','--format=- %s (%h)','-60',previous+'..'+current)
 
-def changelog():
+def adapter_notes(path):
+    if path and path.stem == os.environ.get('LAZYCAT_APPLICATION_VERSION'):
+        return path.read_text(encoding='utf-8').strip()
+    return ''
+
+def changelog(notes_path=None):
     tag=os.environ['LAZYCAT_SOURCE_TAG'];sha=os.environ['LAZYCAT_SOURCE_REVISION']
     version,_=identity(tag,sha)
     if version!=os.environ['LAZYCAT_SOURCE_VERSION']:raise ValueError('Inconsistent selected source version')
     selected=release(tag)
     if selected['revision']!=sha:raise ValueError('Selected stable tag moved before changelog generation')
     previous=os.environ.get('LAZYCAT_PREVIOUS_SOURCE_REVISION')
+    notes = adapter_notes(notes_path)
+    if notes:
+        print(notes)
+        if previous == sha:
+            return
+        print()
     if not previous:previous=tag_revision('v0.25.7')
     with tempfile.TemporaryDirectory(prefix='affine-changelog-') as directory:
         def git(*args):return subprocess.run(['git','-C',directory,*args],check=True,timeout=180,stdout=subprocess.DEVNULL)
@@ -52,5 +63,8 @@ def changelog():
     print(f'AFFiNE {version}\n\nUpstream commits since {previous[:7]} (up to 60 recent non-merge commits):\n{changes}\n\nhttps://github.com/toeverything/AFFiNE/compare/{previous}...{sha}')
 
 if __name__=='__main__':
-    if sys.argv[1:]!=['changelog']:raise SystemExit('Use: upstream.py changelog')
-    changelog()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('command', choices=['changelog'])
+    parser.add_argument('--adapter-notes', type=Path)
+    changelog(parser.parse_args().adapter_notes)

@@ -15,7 +15,8 @@ source:
     tag_regex: '^v[0-9]+\.[0-9]+\.[0-9]+$'
 changelog:
   mode: command
-  command: python3 -B scripts/upstream.py changelog
+  # A versioned notes path also identifies this adapter-only release in images mode.
+  command: python3 -B scripts/upstream.py changelog --adapter-notes docs/releases/0.27.8.md
 state:
   file: .lazycat-action.lock.yml
 update:

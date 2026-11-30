@@ -12,6 +12,13 @@ import upstream
 from upstream import git_changes
 
 class ChangelogTests(unittest.TestCase):
+    def test_adapter_release_notes_only_apply_to_the_matching_lpk(self):
+        note = Path(__file__).resolve().parents[1] / 'docs/releases/0.27.8.md'
+        with patch.dict(os.environ, {'LAZYCAT_APPLICATION_VERSION': '0.27.8'}):
+            self.assertEqual(upstream.adapter_notes(note), note.read_text().strip())
+        with patch.dict(os.environ, {'LAZYCAT_APPLICATION_VERSION': '0.27.9'}):
+            self.assertEqual(upstream.adapter_notes(note), '')
+
     def test_git_resolves_lightweight_and_annotated_tags(self):
         with tempfile.TemporaryDirectory() as directory:
             def git(*args):return subprocess.check_output(['git','-C',directory,*args],text=True).strip()
