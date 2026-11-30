@@ -15,8 +15,8 @@ on:
       - package.yml
       - icon.png
   schedule:
-    # UTC; Beijing 02:17 / 08:17 / 14:17 / 20:17. GitHub may delay schedules.
-    - cron: '17 */6 * * *'
+    # 每天北京时间 08:17 检查。
+    - cron: '17 0 * * *'
   workflow_dispatch:
     inputs:
       dry-run:
