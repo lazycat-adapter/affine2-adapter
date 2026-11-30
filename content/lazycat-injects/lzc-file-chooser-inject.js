@@ -629,6 +629,11 @@ if (!customElements.get("lzc-file-picker")) {
   };
 
   const pickerFiltersFromInputAccept = (accept) => {
+    // AFFiNE's Markdown importer supplies just the MIME type. LazyCat may
+    // index the same file as plain text; filter by AFFiNE's supported suffixes.
+    if (String(accept).trim().toLowerCase() === "text/markdown") {
+      return { extname: "md,markdown" };
+    }
     const mimeTypes = [];
     const extensions = [];
 
@@ -1162,9 +1167,9 @@ if (!customElements.get("lzc-file-picker")) {
   const openNativeInput = (input) => {
     STATE.hooks.bypassInputClick = true;
     try {
-      if (typeof input.showPicker === "function") {
+      if (STATE.hooks.originalInputShowPicker) {
         try {
-          return input.showPicker();
+          return STATE.hooks.originalInputShowPicker.call(input);
         } catch (error) {
           /* use click fallback */
         }
@@ -1220,9 +1225,8 @@ if (!customElements.get("lzc-file-picker")) {
     try {
       await chooseInputTarget(input);
     } catch (error) {
-      if (error?.name !== "AbortError") {
-        throw error;
-      }
+      if (error?.name !== "AbortError") throw error;
+      input.dispatchEvent(new Event("cancel", { bubbles: true }));
     } finally {
       STATE.hooks.inputChoosing = false;
     }
@@ -1316,6 +1320,20 @@ if (!customElements.get("lzc-file-picker")) {
       HTMLInputElement.prototype.click.__lzcHooked
     ) {
       return;
+    }
+
+    // AFFiNE calls showPicker() directly for Markdown imports. Keep the original
+    // method for the local tab and for controls with native picker semantics.
+    const nativePicker = HTMLInputElement.prototype.showPicker;
+    if (typeof nativePicker === "function") {
+      STATE.hooks.originalInputShowPicker = nativePicker;
+      HTMLInputElement.prototype.showPicker = function showPicker() {
+        if (!(this instanceof HTMLInputElement) || this.disabled ||
+            shouldUseNativeFileInput(this) || navigator.userActivation?.isActive === false) {
+          return nativePicker.call(this);
+        }
+        interceptFileInputSilently(this);
+      };
     }
 
     const hookedClick = function () {

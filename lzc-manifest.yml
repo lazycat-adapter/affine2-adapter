@@ -13,20 +13,25 @@ application:
   injects:
     - id: lazycat-file-bridge
       "on": request
+      auth_required: true
       when:
         - /__lazycat_file_bridge/*
       do:
-        - src: |
+        - params:
+            appDomain: '{{ .S.AppDomain }}'
+            boxDomain: '{{ .S.BoxDomain }}'
+          src: |
             const bridgePrefix = "/__lazycat_file_bridge";
             const requestHost = String(ctx.request.host || "")
               .split(":")[0]
               .toLowerCase();
-            const firstDot = requestHost.indexOf(".");
+            const appHost = String(ctx.params.appDomain).toLowerCase();
+            const boxDomain = String(ctx.params.boxDomain).toLowerCase();
             const method = String(ctx.request.method || "").toUpperCase();
 
             if (
-              firstDot <= 0 ||
-              !requestHost.endsWith(".heiyu.space") ||
+              requestHost !== appHost ||
+              !appHost.endsWith("." + boxDomain) ||
               !["GET", "HEAD", "PUT"].includes(method)
             ) {
               ctx.response.send(
@@ -36,7 +41,6 @@ application:
               return;
             }
 
-            const boxDomain = requestHost.slice(firstDot + 1);
             const fileOrigin = "https://file." + boxDomain;
             const targetPath =
               "/files/home" + ctx.request.path.slice(bridgePrefix.length);
