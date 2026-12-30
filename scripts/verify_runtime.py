@@ -180,10 +180,16 @@ def verify(images,application_version,source,root=ROOT):
         start_app();client=Client(base);client.request('/api/auth/sign-in',{'email':'admin@example.com','password':password})
         config=client.graphql('query {appConfig}')['appConfig']
         if config['server']['name']!='Persistent administrator settings':raise ValueError('Administrator settings were overwritten')
-        if config['server']['externalUrl']!=base or config['oauth']['providers']['oidc']['clientId']!='adapter-test':
-            raise ValueError('Stale database config overrode dynamic domain/OIDC identity')
-        if config['oauth']['providers']['oidc']['args'].get('claim_name')!='preferred_username':
+        if config['server']['externalUrl']!=base:
+            raise ValueError('Stale database config overrode dynamic domain')
+        persisted_oidc=json.loads(docker('exec',app,'cat','/root/.affine/config/config.json'))['oauth']['providers']['oidc']
+        if persisted_oidc['clientId']!='adapter-test' or persisted_oidc['clientSecret']!='adapter-test-secret':
+            raise ValueError('Stale database config overrode dynamic OIDC identity')
+        if persisted_oidc['args'].get('claim_name')!='preferred_username':
             raise ValueError('Administrator OIDC claim mapping lost after refresh')
+        refreshed_oidc=Client(base).request('/api/oauth/preflight',{'provider':'OIDC','client':'web','client_nonce':secrets.token_urlsafe(24),'redirect_uri':base+'/'})
+        if urllib.parse.parse_qs(urllib.parse.urlsplit(refreshed_oidc['url']).query).get('client_id')!=['adapter-test']:
+            raise ValueError('Live OIDC preflight used stale client_id after recreation')
         found=client.graphql('query {workspaces {id}}')['workspaces']
         if workspace not in [item['id'] for item in found]:raise ValueError('Workspace lost after recreation')
         fixture.update({'cookie':client.cookie(),'expected':report['data']})

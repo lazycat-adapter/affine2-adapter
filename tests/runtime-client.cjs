@@ -1,12 +1,16 @@
 // Real Socket.IO polling transport using only Node built-ins and the image's
-// Yjs implementation. No npm install, external site or direct database writes.
-const Y=require('/app/node_modules/yjs');
+// native CRDT module. No npm install, external site or direct database writes.
+const fs=require('node:fs');
+const path=require('node:path');
 const crypto=require('node:crypto');
+const nativeFile=fs.readdirSync('/app/dist').find(f=>/^server-native\..*\.node$/.test(f));
+if(!nativeFile)throw Error('Missing AFFiNE native module in /app/dist');
+const native=require(path.join('/app/dist',nativeFile));
 const input=JSON.parse(process.env.AFFINE_TEST);
 const base='http://127.0.0.1:3010';
 const headers={Cookie:input.cookie};
 class Socket {
-  constructor(){this.id=0;this.events=[];}
+  constructor(){this.id=0;this.events=[];this.protocolVersion=1;}
   async request(method,data){
     const url=base+'/socket.io/?EIO=4&transport=polling'+(this.sid?'&sid='+this.sid:'')+'&t='+Date.now();
     const res=await fetch(url,{method,headers:{...headers,'Content-Type':'text/plain'},body:data,signal:AbortSignal.timeout(30000)});
@@ -18,11 +22,35 @@ class Socket {
     for(const p of packets){if(p==='2')await this.request('POST','3');else if(p.startsWith('42'))this.events.push(JSON.parse(p.slice(2)));}
     return packets;
   }
+  async join(docIds=[]){
+    const spaces=docIds.length
+      ?docIds.map(docId=>({spaceType:'workspace',spaceId:input.workspace,docId}))
+      :[{spaceType:'workspace',spaceId:input.workspace}];
+    let joined;
+    try{
+      joined=await this.call('space:join-batch',{
+        spaces,
+        clientVersion:input.client_version,
+        protocolVersion:this.protocolVersion,
+      });
+    }catch(error){
+      if(this.protocolVersion===1&&/WORKSPACE_SYNC_UNAVAILABLE/.test(error.message)){
+        this.protocolVersion=2;
+        joined=await this.call('space:join-batch',{
+          spaces,
+          clientVersion:input.client_version,
+          protocolVersion:this.protocolVersion,
+        });
+      }else{
+        throw error;
+      }
+    }
+    if(!joined.success)throw Error('Workspace synchronization join rejected');
+  }
   async open(){
     const raw=await this.request('GET');if(!raw.startsWith('0'))throw Error('Bad Engine.IO handshake: '+raw);
     this.sid=JSON.parse(raw.slice(1)).sid;await this.request('POST','40');await this.poll();
-    const joined=await this.call('space:join',{spaceType:'workspace',spaceId:input.workspace,clientVersion:input.client_version});
-    if(!joined.success)throw Error('Workspace synchronization join rejected');
+    await this.join();
   }
   async call(event,payload){
     const id=++this.id;await this.request('POST','42'+id+JSON.stringify([event,payload]));
@@ -38,17 +66,6 @@ class Socket {
   }
   async close(){if(this.sid)await this.request('POST','41');}
 }
-function block(id,flavour,children=[]){const value=new Y.Map();value.set('sys:id',id);value.set('sys:flavour',flavour);value.set('sys:version',1);const array=new Y.Array();array.push(children);value.set('sys:children',array);return value;}
-function document(title,whiteboard=false){
-  const doc=new Y.Doc();const blocks=doc.getMap('blocks');
-  const page=block('page','affine:page',['surface','note']);page.set('prop:title',new Y.Text(title));blocks.set('page',page);
-  const note=block('note','affine:note',['paragraph']);note.set('prop:xywh','[0,0,448,200]');blocks.set('note',note);
-  const paragraph=block('paragraph','affine:paragraph');paragraph.set('prop:text',new Y.Text('AFFiNE adapter persistence 中文验证'));paragraph.set('prop:type','text');blocks.set('paragraph',paragraph);
-  const surface=block('surface','affine:surface');const elements=new Y.Map();
-  if(whiteboard){const shape=new Y.Map(Object.entries({id:'shape',type:'shape',shapeType:'rect',xywh:'[0,0,120,80]',index:'a0',rotate:0,filled:true}));elements.set('shape',shape);}
-  surface.set('prop:elements',elements);
-  blocks.set('surface',surface);return doc;
-}
 async function graphql(query,variables){
   const res=await fetch(base+'/graphql',{method:'POST',headers:{...headers,'Content-Type':'application/json','Apollo-Require-Preflight':'true'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(30000)});
   const result=await res.json();if(result.errors)throw Error(JSON.stringify(result.errors));return result.data;
@@ -61,32 +78,51 @@ async function main(){
     if(!records){
       peer=new Socket();await peer.open();
       const ids={document:crypto.randomUUID(),whiteboard:crypto.randomUUID()};
-      const root=new Y.Doc();root.getMap('meta').set('name','Adapter acceptance');
-      const pages=root.getArray('pages');pages.push(Object.entries(ids).map(([kind,id])=>new Y.Map(Object.entries({id,title:kind==='document'?'中文文档验证':'白板验证',createDate:Date.now()}))));
-      await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:input.workspace,update:Buffer.from(Y.encodeStateAsUpdate(root)).toString('base64')});
-      for(const [kind,id] of Object.entries(ids)){
-        const doc=document(kind==='document'?'中文文档验证':'白板验证',kind==='whiteboard');
-        await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:id,update:Buffer.from(Y.encodeStateAsUpdate(doc)).toString('base64')});
-      }
-      await peer.poll();
-      if(!peer.events.some(([event,payload])=>event==='space:broadcast-doc-updates'&&payload.docId===ids.document))throw Error('A second synchronization client did not receive the document update');
-      const file=new Blob(['AFFiNE attachment 中文验证'],{type:'text/plain'}),form=new FormData();
+      const blobBytes=Buffer.from('AFFiNE attachment 中文验证');
+      const blobKey=crypto.createHash('sha256').update(blobBytes).digest('base64url');
+      const file=new Blob([blobBytes],{type:'text/plain'}),form=new FormData();
       form.append('operations',JSON.stringify({query:'mutation($workspaceId:String!,$blob:Upload!){setBlob(workspaceId:$workspaceId,blob:$blob)}',variables:{workspaceId:input.workspace,blob:null}}));
-      form.append('map',JSON.stringify({'0':['variables.blob']}));form.append('0',file,'adapter-test.txt');
+      form.append('map',JSON.stringify({'0':['variables.blob']}));form.append('0',file,blobKey);
       const response=await fetch(base+'/graphql',{method:'POST',headers:{...headers,'Apollo-Require-Preflight':'true'},body:form});const value=await response.json();
       if(value.errors)throw Error(JSON.stringify(value.errors));
+      const docBuf=native.createDocWithMarkdown('中文文档验证',`AFFiNE adapter persistence 中文验证\n\n![adapter-test](${blobKey})`,ids.document);
+      const wbBuf=native.createDocWithMarkdown('白板验证','AFFiNE whiteboard 中文验证',ids.whiteboard);
+      await socket.join([input.workspace]);
+      let existingRoot=Buffer.alloc(0);
+      let rootIntent='create';
+      try{
+        const loadedRoot=await socket.call('space:load-doc',{spaceType:'workspace',spaceId:input.workspace,docId:input.workspace});
+        existingRoot=Buffer.from(loadedRoot.missing,'base64');
+        rootIntent='update';
+      }catch(error){
+        if(!/DOC_NOT_FOUND|DocNotFound|not found/i.test(error.message))throw error;
+      }
+      const r1=native.addDocToRootDoc(existingRoot,ids.document,'中文文档验证');
+      const r2=native.addDocToRootDoc(r1,ids.whiteboard,'白板验证');
+      const rootUpdate=native.mergeUpdates([r1,r2]);
+      await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:input.workspace,update:Buffer.from(rootUpdate).toString('base64'),intent:rootIntent});
+      await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:ids.document,update:Buffer.from(docBuf).toString('base64'),intent:'create'});
+      await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:ids.whiteboard,update:Buffer.from(wbBuf).toString('base64'),intent:'create'});
+      await socket.join([ids.document,ids.whiteboard]);
+      await peer.join([ids.document]);
+      const delta=native.updateDocWithMarkdown(docBuf,`AFFiNE adapter persistence 中文验证\n\nSync broadcast check\n\n![adapter-test](${blobKey})`,ids.document);
+      await socket.call('space:push-doc-update',{spaceType:'workspace',spaceId:input.workspace,docId:ids.document,update:Buffer.from(delta).toString('base64'),intent:'update'});
+      await peer.poll();
+      if(!peer.events.some(([event,payload])=>event==='space:broadcast-doc-updates'&&payload.docId===ids.document))throw Error('A second synchronization client did not receive the document update');
       records={...ids,blob:value.data.setBlob};
     }
     const result={...records};
+    await socket.join([records.document,records.whiteboard]);
     for(const kind of ['document','whiteboard']){
       const loaded=await socket.call('space:load-doc',{spaceType:'workspace',spaceId:input.workspace,docId:records[kind]});
-      const doc=new Y.Doc();Y.applyUpdate(doc,Buffer.from(loaded.missing,'base64'));
-      const title=doc.getMap('blocks').get('page').get('prop:title').toString();
-      if(title!==(kind==='document'?'中文文档验证':'白板验证'))throw Error('Document title did not survive synchronization');
-      if(kind==='whiteboard'&&!doc.getMap('blocks').get('surface').get('prop:elements').has('shape'))throw Error('Whiteboard shape missing');
+      const parsed=native.parsePageDoc(Buffer.from(loaded.missing,'base64'));
+      const expectedTitle=kind==='document'?'中文文档验证':'白板验证';
+      if(parsed.title!==expectedTitle)throw Error('Document title did not survive synchronization: '+JSON.stringify(parsed));
+      if(kind==='document'&&(!parsed.summary.includes('AFFiNE adapter persistence 中文验证')||!parsed.summary.includes('Sync broadcast check')))throw Error('Document body did not survive synchronization: '+JSON.stringify(parsed));
+      if(kind==='whiteboard'&&!parsed.summary.includes('AFFiNE whiteboard 中文验证'))throw Error('Whiteboard content missing: '+JSON.stringify(parsed));
     }
-    const blob=await fetch(base+'/api/workspaces/'+input.workspace+'/blobs/'+encodeURIComponent(records.blob),{headers});
-    if(!blob.ok||await blob.text()!=='AFFiNE attachment 中文验证')throw Error('Uploaded attachment differs');
+    const blob=await fetch(base+'/api/workspaces/'+input.workspace+'/blobs/v1/'+encodeURIComponent(records.blob)+'?sourceType=currentDoc&docId='+encodeURIComponent(records.document),{headers});
+    if(!blob.ok||await blob.text()!=='AFFiNE attachment 中文验证')throw Error('Uploaded attachment differs (HTTP '+blob.status+')');
     console.log(JSON.stringify(result));
   }finally{await socket.close();if(peer)await peer.close();}
 }
