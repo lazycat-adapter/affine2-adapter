@@ -6,7 +6,7 @@ source:
     revision: c74befc12203a9655b3317c75fb497005a045254
     tag: v0.27.5
 fingerprint: sha256:ba72cbc7271c0158d7deb983e07e0b09de14e2256668ebc9051e9afc871e3a5d
-status: packaged
+status: submitted
 images:
     - id: affine
       source_ref: ghcr.io/toeverything/affine:0.27.5@sha256:db62684274b9c24f202cff23b96504be9b3a061c4fc5991eae91253dd5d1159a
@@ -136,3 +136,17 @@ reviews:
       created_at: 2026-11-30T03:47:26.037Z
       submitted_at: 2026-11-30T03:47:26.208074165Z
       checked_at: 2026-12-01T16:11:10.70002031Z
+    - id: 26811
+      source:
+        kind: git
+        version: 0.27.5
+        ref: refs/tags/v0.27.5
+        revision: c74befc12203a9655b3317c75fb497005a045254
+        tag: v0.27.5
+      fingerprint: sha256:ba72cbc7271c0158d7deb983e07e0b09de14e2256668ebc9051e9afc871e3a5d
+      application_version: 0.27.9
+      lpk_sha256: 36f98a8aca5d834c45052ba5e076d2eda36b4501d7ec8d0ae98f3f930ea70e08
+      status: waiting
+      created_at: 2026-12-30T08:03:42.839Z
+      submitted_at: 2026-12-30T08:03:42.970826828Z
+      checked_at: 2026-12-30T08:03:42.970827409Z
