@@ -75,15 +75,13 @@ application:
 services:
   affine:
     # Source placeholders are replaced by the executor before packaging.
-    # upstream: ghcr.io/toeverything/affine:0.27.4@sha256:c312116a134184947d98749c8a8e29f4e3bc97f4f2a51c9a3497f9baea2eec2b
-    image: registry.lazycat.cloud/peter/toeverything/affine:64ba071dc398e17f
+    # upstream: ghcr.io/toeverything/affine:0.27.5@sha256:db62684274b9c24f202cff23b96504be9b3a061c4fc5991eae91253dd5d1159a
+    image: registry.lazycat.cloud/peter/toeverything/affine:3e88438352a02424
     binds:
       - /lzcapp/var/affine/storage:/root/.affine/storage
       - /lzcapp/var/affine/config:/root/.affine/config
     command: >-
-      sh -ec 'node /lzcapp/pkg/content/bootstrap.cjs;
-      node ./scripts/self-host-predeploy.js;
-      node /lzcapp/pkg/content/refresh-managed.cjs; exec node ./dist/main.js'
+      sh -ec 'node /lzcapp/pkg/content/bootstrap.cjs; node ./scripts/self-host-predeploy.js; node /lzcapp/pkg/content/refresh-managed.cjs; exec node ./dist/main.js'
     environment:
       REDIS_SERVER_HOST: redis
       DATABASE_URL: postgresql://affine@postgres:5432/affine

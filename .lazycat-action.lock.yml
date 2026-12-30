@@ -1,17 +1,17 @@
 version: 2
 source:
     kind: git
-    version: 0.27.4
-    ref: refs/tags/v0.27.4
-    revision: b4c8548c09da21b2898443559a5b846f0ccf5dd8
-    tag: v0.27.4
-fingerprint: sha256:775be27f70a69c4161f5fbc66b14e1d3399ae50701a1ed5d41a6020954761343
-status: submitted
+    version: 0.27.5
+    ref: refs/tags/v0.27.5
+    revision: c74befc12203a9655b3317c75fb497005a045254
+    tag: v0.27.5
+fingerprint: sha256:ba72cbc7271c0158d7deb983e07e0b09de14e2256668ebc9051e9afc871e3a5d
+status: packaged
 images:
     - id: affine
-      source_ref: ghcr.io/toeverything/affine:0.27.4@sha256:c312116a134184947d98749c8a8e29f4e3bc97f4f2a51c9a3497f9baea2eec2b
-      source_digest: sha256:c312116a134184947d98749c8a8e29f4e3bc97f4f2a51c9a3497f9baea2eec2b
-      runtime_ref: registry.lazycat.cloud/peter/toeverything/affine:64ba071dc398e17f
+      source_ref: ghcr.io/toeverything/affine:0.27.5@sha256:db62684274b9c24f202cff23b96504be9b3a061c4fc5991eae91253dd5d1159a
+      source_digest: sha256:db62684274b9c24f202cff23b96504be9b3a061c4fc5991eae91253dd5d1159a
+      runtime_ref: registry.lazycat.cloud/peter/toeverything/affine:3e88438352a02424
     - id: redis
       source_ref: docker.io/library/redis:7.4@sha256:a6dd428750118c2c2c67d3f555faef0aa15a2b71198b40e1cb3b9229b1cf3094
       source_digest: sha256:a6dd428750118c2c2c67d3f555faef0aa15a2b71198b40e1cb3b9229b1cf3094
@@ -22,13 +22,75 @@ images:
       runtime_ref: registry.lazycat.cloud/peter/pgvector/pgvector:feca493028d1cb5c
 application:
     package: cloud.lazycat.app.affine2
-    version: 0.27.8
-    lpk_sha256: d303ccf968215a6098e6714ddcc48053770b644c24eedbdb8106c6ef20d234f5
+    version: 0.27.9
+    lpk_sha256: 36f98a8aca5d834c45052ba5e076d2eda36b4501d7ec8d0ae98f3f930ea70e08
     changelog: |-
-        修复 AFFiNE 导入 Markdown 时直接打开系统文件选择器的问题。现在可从懒猫网盘或本地打开 .md、.markdown 文件，并将 Markdown 导出至网盘。文件桥使用安装时分配的应用和微服域名。
+        AFFiNE 0.27.5
 
-        Markdown imports now offer both LazyCat Drive and local files. The file bridge uses the domains assigned at installation for Markdown import and export.
-packaged_at: 2026-11-30T03:46:57.787816921Z
+        Upstream commits since b4c8548 (up to 60 recent non-merge commits):
+        - perf(server): accelerate search rebuild throughput and enable early read (#16131) (c74befc12)
+        - fix(component): give mini audio player buttons an accessible name (#16127) (0d75f0e01)
+        - fix(editor): sync the native caret before key handling (#16128) (2f450f294)
+        - chore(i18n): fill missing Brazilian Portuguese strings (#16117) (e82ade7f8)
+        - fix(editor): do not duplicate options when pasting repeated multi-select names (#16125) (1f4e5cca2)
+        - fix(server): bound document parsing and accept hex blob keys (#16124) (376e3df4b)
+        - fix(server): keep search outages out of startup (#16121) (c59128076)
+        - fix(i18n): complete and refine Swedish (sv-SE) translation (#16112) (11cdc80df)
+        - fix(server): use automatic tool choice for BYOK probes (#16120) (73d904d14)
+        - fix(server): harden embedding throughput, storage, search, and read paths (#16115) (75496a57d)
+        - fix(editor): keep embed card content inside frame when resized on edgeless (#16113) (168c75c38)
+        - fix(server): harden embedding, blob access, titles, and cleanup (#16110) (11e25dcb3)
+        - fix(editor): text layout may be shifted (#16109) (7dcc626e2)
+        - fix(nbstore): keep the storage worker running without IndexedDB (#16104) (c1e42b63f)
+        - fix(server): auto seat expansion (#16102) (133be91a5)
+        - fix(android): route IME input at paragraph boundaries (#16103) (68066a237)
+        - fix(editor): keep equation block selected after confirming edit (#16100) (7ef47a509)
+        - fix(editor): fix YouTube embed error 153 on web (#16094) (93d43f3c0)
+        - fix: cron jobs stability (#16095) (8a065a996)
+        - fix(editor): handle empty database cell values during export (#16090) (6de1c7336)
+        - fix(i18n): add the Arabic plural forms and restore dropped markup (#16079) (49bbfe970)
+        - fix(editor): keep Mermaid dark theme styles in sanitized SVG (#16086) (49dbee612)
+        - chore(i18n): fill missing Arabic and French strings (384 + 386 keys) (#16076) (753aae75b)
+        - fix(editor): insert picked images that have no MIME type (#16069) (7974a1d1f)
+        - fix(mobile): save attachments from the download buttons on iOS and Android (#16064) (046ce1e31)
+        - fix(mobile): allow iOS Simulator cache paths in payload decoder (#16070) (d9c25616e)
+        - feat(editor): snap connector angle to 15° while holding shift (#16056) (6cee4f527)
+        - fix(core): release the transient doc reference opened by ensureDocLoaded (#16062) (1d125b140)
+        - fix(ios): use the beta server and clean up sign-in and device UI (#16060) (90d9ee1c8)
+        - fix(server): harden predeploy recovery, CORS headers, and blob backfill (#16059) (b62c8ba09)
+        - fix(core): filter self-referencing database backlinks and parse databaseName (#16057) (db4937b7c)
+        - ci: remove obsolete setup-sentry action (#16053) (c4f227a1d)
+        - fix(server): send low reasoning effort for gemini edit actions (#16049) (6a1f61acc)
+        - fix(mobile): recover quota errors and clear deleted account sessions (#16047) (b4b78cb0f)
+        - fix(server): raise BYOK probe token budget and bound Gemini thinking (#16046) (a269b1f9b)
+        - fix(i18n): show relative time without a minus sign (#16038) (6e3acaebc)
+        - chore(i18n): fill missing Japanese strings (439 keys) (#16014) (6e811e790)
+        - fix(i18n): add the missing Russian, Ukrainian and Polish plural forms (#16011) (694b4ea38)
+        - fix(server): split oversized embedding chunks and fix progress counts (#16005) (012630ab7)
+        - fix(core): scope realtime connections per server endpoint (#16008) (5b779b42f)
+        - fix(core): fix self-hosted image proxy and link preview (#16009) (4e5ed5af8)
+        - fix(mobile): recover native auth refresh after response loss (#15977) (7e27087a5)
+        - fix: update broken release notes links (#15974) (6ba904445)
+        - fix(server): handle missing app_configs table and exit CLI on failure (#15972) (0cb3eca05)
+        - fix(core): restore sync progress tooltip and remove nested hover (#15971) (adefb4358)
+        - fix(mobile): show doc rows before read permission resolves (#15970) (b0fe3c351)
+        - chore: bump deps (#15969) (eff11b517)
+        - fix(core): run Option+letter shortcuts outside text input on macOS (#15896) (1d6097624)
+        - fix(editor): move between table cells with Tab (#15908) (5a38993ac)
+        - fix(editor): keep numbered list order when indenting in edgeless notes (#15968) (c0736886d)
+        - chore(i18n): fill missing Japanese strings (43 keys) (#15966) (d862d2785)
+        - fix(i18n): stop showing blank Norwegian labels and update stale SSRF errors (#15964) (92fa91066)
+        - fix(server): fix payment test flakes, predeploy steps, and large root doc refs (#15962) (5488caab6)
+        - fix(server,core): reject legacy space:join, update affine_merge, and normalize GPT model labels (#15961) (9e37f4caa)
+        - fix(server): raise Manticore max_matches and bound cursor offsets (#15958) (90d093f41)
+        - fix(i18n): correct Persian calendar week day labels (#15948) (bae99fcec)
+        - feat(i18n): add Hungarian translation (#15947) (5444d929c)
+        - fix(editor): keep edgeless selection after middle-click pan (#15946) (b85148565)
+        - chore(i18n): fill missing Simplified Chinese strings (158 keys) (#15724) (73d00e7c2)
+        - fix(editor): support hyphenated code block language shortcuts (#15943) (3e64fa768)
+
+        https://github.com/toeverything/AFFiNE/compare/b4c8548c09da21b2898443559a5b846f0ccf5dd8...c74befc12203a9655b3317c75fb497005a045254
+packaged_at: 2026-12-30T08:03:20.449404955Z
 reviews:
     - id: 23606
       source:
